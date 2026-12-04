@@ -22,11 +22,19 @@ type Game = {
 };
 
 const MU = [8.060291, 0.052467, 13.89871, 3.572775, 4.712229, 1.081104, 0.123526, 0.179148, 0.201506, 0.408314, 0.409214, 8.99259, 9.358574, 10.189322, 0.102693, 0.056473, 0.740038, 0.409529, 0.351745, 2.068387, 11.931613, -3.333877, 0.987962, 0.497417, 0.496833, 0.497419, 0.497346];
-const SD = [1.31499, 0.029847, 7.748136, 1.581743, 1.546112, 1.931331, 0.204319, 0.414739, 0.545763, 0.30356, 0.299962, 1.233577, 1.784078, 2.656948, 0.596039, 0.473129, 0.791649, 0.173186, 0.266428, 4.02776, 4.02776, 1.578948, 0.498182, 0.288673, 0.289262, 0.288671, 0.288698];
+const SD = [1.31499, 0.029847, 7.748136, 1.581743, 1.546112, 1.931331, 0.204319, 0.414739, 0.545763, 0.30356, 0.299962, 1.233577, 1.784078, 2.656948, 0.596039, 0.473129, 0.791649, 0.173186, 0.266428, 4.02776, 4.02776, 1.578948, 0.498182, 0.288673, 0.288262, 0.288671, 0.288698];
 const W = [0.025322, 0.27438, 0.16015, -0.723168, 0.160155, 0.150594, -0.510167, 0.079567, -0.270923, 0.210122, 0.31414, 0.265019, 0.67012, -0.226035, 0.359457, 0.273145, -0.368633, 0.895042, 0.270192, 0.54944, -0.54944, 0.111003, 0.247413, -0.004226, 0.720713, -0.266304, -0.086561];
 const B0 = -5.604085;
 
 const avg = (a: number[]) => a.reduce((s, x) => s + x, 0) / Math.max(1, a.length);
+
+// Normalize a daily-visits history to the 14-day window the model was
+// trained on: pad leading zeros for short histories (games released less
+// than 14 days before the snapshot), keep the last 14 for longer ones.
+function norm14(d: number[]): number[] {
+  if (d.length >= 14) return d.slice(-14);
+  return [...Array(14 - d.length).fill(0), ...d];
+}
 
 function fitLogLin(d: number[]) {
   const n = d.length;
@@ -93,6 +101,7 @@ function median(a: number[]) {
 }
 
 function rankSnapshot(games: Game[]): string[] {
+  games = games.map((g) => ({ ...g, daily_visits: norm14(g.daily_visits) }));
   const eligible = games.filter((g) => g.visits < 25000);
   if (eligible.length === 0) return [];
   // Week kind from established games' median recent growth
